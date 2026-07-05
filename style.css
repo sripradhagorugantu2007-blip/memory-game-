@@ -1,0 +1,591 @@
+/* ============================================================
+   style.css — Memory Match Game
+   Glassmorphism · Dark/Light themes · Responsive
+   ============================================================ */
+
+/* ── 1. CSS VARIABLES (Design Tokens) ── */
+:root {
+  /* Dark theme (default) */
+  --bg-start:          #0d0d1a;
+  --bg-end:            #1a0d2e;
+  --blob-1:            #6c3fc7;
+  --blob-2:            #3b6fcf;
+  --blob-3:            #c73f8e;
+
+  --glass-bg:          rgba(255, 255, 255, 0.07);
+  --glass-border:      rgba(255, 255, 255, 0.14);
+  --glass-shadow:      0 8px 32px rgba(0, 0, 0, 0.45);
+
+  --card-back-bg:      rgba(255, 255, 255, 0.08);
+  --card-back-border:  rgba(255, 255, 255, 0.18);
+  --card-face-bg:      linear-gradient(135deg, #6c3fc7 0%, #3b6fcf 100%);
+  --card-matched-bg:   linear-gradient(135deg, #1cc97e 0%, #0fa3b1 100%);
+
+  --text-primary:      #f0ecff;
+  --text-secondary:    rgba(240, 236, 255, 0.60);
+  --text-accent:       #b48cff;
+
+  --btn-bg:            linear-gradient(135deg, #7c4dff 0%, #448aff 100%);
+  --btn-hover-shadow:  0 0 24px rgba(124, 77, 255, 0.55);
+
+  --select-bg:         rgba(255, 255, 255, 0.08);
+
+  --star-dim:          rgba(255, 255, 255, 0.18);
+  --star-lit:          #ffd700;
+
+  --overlay-bg:        rgba(10, 8, 24, 0.82);
+
+  --font:              'Poppins', sans-serif;
+  --radius-card:       16px;
+  --radius-chip:       12px;
+  --radius-btn:        50px;
+  --transition:        0.3s ease;
+}
+
+/* Light theme overrides */
+[data-theme="light"] {
+  --bg-start:          #e8e0ff;
+  --bg-end:            #dff0ff;
+  --blob-1:            #a07cf7;
+  --blob-2:            #7ab0f5;
+  --blob-3:            #f7a0cf;
+
+  --glass-bg:          rgba(255, 255, 255, 0.55);
+  --glass-border:      rgba(255, 255, 255, 0.80);
+  --glass-shadow:      0 8px 32px rgba(80, 40, 180, 0.12);
+
+  --card-back-bg:      rgba(255, 255, 255, 0.65);
+  --card-back-border:  rgba(180, 140, 255, 0.40);
+
+  --text-primary:      #1a0a3d;
+  --text-secondary:    rgba(26, 10, 61, 0.55);
+  --text-accent:       #6c2fff;
+
+  --btn-bg:            linear-gradient(135deg, #7c4dff 0%, #448aff 100%);
+  --btn-hover-shadow:  0 0 24px rgba(124, 77, 255, 0.40);
+
+  --select-bg:         rgba(255, 255, 255, 0.55);
+  --star-dim:          rgba(26, 10, 61, 0.15);
+
+  --overlay-bg:        rgba(200, 190, 255, 0.70);
+}
+
+/* ── 2. RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font);
+  background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+  min-height: 100vh;
+  color: var(--text-primary);
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+}
+
+/* Confetti canvas sits behind everything */
+#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+}
+
+/* ── 3. ANIMATED BACKGROUND BLOBS ── */
+.bg-blobs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.35;
+  animation: blobFloat 14s ease-in-out infinite alternate;
+}
+
+.blob-1 {
+  width: 520px; height: 520px;
+  background: var(--blob-1);
+  top: -160px; left: -160px;
+  animation-duration: 16s;
+}
+.blob-2 {
+  width: 440px; height: 440px;
+  background: var(--blob-2);
+  bottom: -140px; right: -100px;
+  animation-duration: 20s;
+  animation-delay: -5s;
+}
+.blob-3 {
+  width: 360px; height: 360px;
+  background: var(--blob-3);
+  top: 40%; left: 55%;
+  animation-duration: 18s;
+  animation-delay: -9s;
+}
+
+@keyframes blobFloat {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(40px, 60px) scale(1.12); }
+}
+
+/* ── 4. LAYOUT WRAPPER ── */
+.wrapper {
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Fade-in on load */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeInUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* ── 5. HEADER ── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+.logo span { color: var(--text-accent); }
+
+.tagline {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* Theme toggle button */
+.icon-btn {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  width: 44px; height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: transform var(--transition), background var(--transition);
+  backdrop-filter: blur(12px);
+}
+.icon-btn:hover { transform: scale(1.1) rotate(20deg); }
+
+/* ── 6. CONTROLS BAR ── */
+.controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 16px 20px;
+  backdrop-filter: blur(16px);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Difficulty select */
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.control-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.select-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.select-wrapper select {
+  appearance: none;
+  background: var(--select-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 7px 36px 7px 12px;
+  cursor: pointer;
+  transition: border-color var(--transition);
+  backdrop-filter: blur(8px);
+}
+.select-wrapper select:focus {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
+}
+.select-arrow {
+  position: absolute;
+  right: 10px;
+  color: var(--text-secondary);
+  pointer-events: none;
+  font-size: 0.8rem;
+}
+
+/* Stats row */
+.stats-row {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+}
+
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-chip);
+  padding: 8px 16px;
+  min-width: 68px;
+  backdrop-filter: blur(8px);
+  transition: transform 0.2s;
+}
+.stat-chip:hover { transform: translateY(-2px); }
+.stat-icon { font-size: 0.9rem; line-height: 1; }
+.stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-label {
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ── 7. BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 10px 22px;
+  border: none;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  transition: transform 0.18s, box-shadow 0.18s;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--btn-bg);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(124, 77, 255, 0.35);
+}
+.btn-primary:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: var(--btn-hover-shadow);
+}
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-large { font-size: 1rem; padding: 14px 36px; margin-top: 4px; }
+
+/* ── 8. META ROW (stars + best score) ── */
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px;
+  min-height: 28px;
+}
+
+.stars { display: flex; gap: 4px; }
+.star {
+  font-size: 1.2rem;
+  opacity: 0.22;
+  transition: opacity 0.3s, transform 0.3s;
+  filter: grayscale(1);
+}
+.star.lit {
+  opacity: 1;
+  filter: none;
+  animation: starPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes starPop {
+  0%   { transform: scale(0.5); }
+  100% { transform: scale(1); }
+}
+
+.best-score {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.best-score strong {
+  color: var(--text-accent);
+  font-weight: 700;
+}
+
+/* ── 9. BOARD ── */
+.board-container { width: 100%; }
+
+.board {
+  display: grid;
+  gap: 12px;
+  margin: 0 auto;
+  width: 100%;
+  /* grid-template-columns is set by JavaScript based on difficulty */
+}
+
+/* ── 10. CARDS ── */
+.card {
+  aspect-ratio: 1;
+  perspective: 800px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-card);
+  /* pop in one by one */
+  animation: cardIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.6) rotateY(30deg); }
+  to   { opacity: 1; transform: scale(1) rotateY(0deg); }
+}
+
+/* Inner wrapper handles the 3-D flip */
+.card-inner {
+  position: relative;
+  width: 100%; height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  border-radius: var(--radius-card);
+}
+
+/* Flip state */
+.card.flipped .card-inner,
+.card.matched .card-inner { transform: rotateY(180deg); }
+
+/* Both faces share baseline styles */
+.card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+/* BACK face (visible when not flipped) */
+.card-back {
+  background: var(--card-back-bg);
+  border: 1px solid var(--card-back-border);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  font-size: 2rem;
+  transition: box-shadow 0.2s;
+}
+
+/* Question-mark pattern on back */
+.card-back::after {
+  content: "❓";
+  font-size: 1.6rem;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.card:hover:not(.flipped):not(.matched) .card-back {
+  box-shadow: 0 6px 28px rgba(124, 77, 255, 0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+  border-color: var(--text-accent);
+}
+.card:hover:not(.flipped):not(.matched) .card-back::after { opacity: 0.85; }
+
+/* FRONT face (visible when flipped) */
+.card-front {
+  background: var(--card-face-bg);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 24px rgba(80, 40, 200, 0.35);
+  transform: rotateY(180deg);
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Matched state — green gradient */
+.card.matched .card-front {
+  background: var(--card-matched-bg);
+  box-shadow: 0 4px 20px rgba(28, 201, 126, 0.45);
+  animation: matchPulse 0.5s ease;
+}
+@keyframes matchPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(28,201,126,0.7); }
+  70%  { box-shadow: 0 0 0 16px rgba(28,201,126,0); }
+  100% { box-shadow: 0 4px 20px rgba(28, 201, 126, 0.45); }
+}
+
+/* Wrong-match shake */
+.card.wrong .card-inner {
+  animation: wrongShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes wrongShake {
+  10%, 90%  { transform: rotateY(180deg) translateX(-3px); }
+  20%, 80%  { transform: rotateY(180deg) translateX(5px); }
+  30%, 50%, 70% { transform: rotateY(180deg) translateX(-6px); }
+  40%, 60%  { transform: rotateY(180deg) translateX(6px); }
+  100%      { transform: rotateY(180deg); }
+}
+
+/* Staggered card entrance delay (JS sets --i) */
+.card { animation-delay: calc(var(--i, 0) * 0.04s); }
+
+/* ── 11. WIN OVERLAY ── */
+.win-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  padding: 24px;
+  animation: overlayIn 0.4s ease;
+}
+.win-overlay[hidden] { display: none; }
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.win-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(20px);
+  padding: 40px 36px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  animation: cardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+
+@keyframes cardPop {
+  from { transform: scale(0.7) translateY(40px); opacity: 0; }
+  to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.win-emoji { font-size: 4rem; animation: bounce 1s ease infinite alternate; }
+@keyframes bounce {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-12px); }
+}
+
+.win-title {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.win-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  margin-top: -8px;
+}
+
+.win-stats {
+  display: flex;
+  gap: 20px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  padding: 14px 24px;
+  width: 100%;
+  justify-content: center;
+}
+.win-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.win-stat-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-accent);
+}
+.win-stat-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.win-best {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  min-height: 18px;
+}
+.win-best strong { color: var(--star-lit); }
+
+/* ── 12. RESPONSIVE ── */
+
+/* Medium screens */
+@media (max-width: 680px) {
+  .controls-bar { gap: 12px; }
+  .stats-row { gap: 8px; }
+  .stat-chip { min-width: 58px; padding: 7px 10px; }
+  .stat-value { font-size: 1.1rem; }
+  .board { gap: 8px; }
+  .win-card { padding: 28px 20px; }
+}
+
+/* Small phones */
+@media (max-width: 420px) {
+  .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .stats-row { justify-content: space-around; }
+  #new-game-btn { width: 100%; justify-content: center; }
+  .board { gap: 7px; }
+  .card-front { font-size: 1.5rem; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
